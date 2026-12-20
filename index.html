@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Hush" />
+    <meta name="theme-color" content="#07090d" />
+    <meta
+      name="description"
+      content="Hush listens to room noise and sounds a 5-second alarm when kids get too loud."
+    />
+    <title>Hush — Room Noise Alarm</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="icons/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header class="top">
+        <div class="brand">
+          <img class="brand-mark" src="icons/icon.svg" width="36" height="36" alt="" />
+          <div>
+            <h1>Hush</h1>
+            <p class="tagline">Room noise alarm</p>
+          </div>
+        </div>
+        <div class="status-pill" id="statusPill" data-state="idle">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">Ready</span>
+        </div>
+      </header>
+
+      <main>
+        <section class="card help-card hidden" id="micHelp" role="alert">
+          <h2>Microphone needed</h2>
+          <p id="micHelpText">
+            Hush needs the microphone to hear the room.
+          </p>
+          <ol>
+            <li>Tap <strong>Start Listening</strong> and choose Allow.</li>
+            <li>
+              If access was denied: open the iPhone <strong>Settings</strong> app,
+              then <strong>Safari → Microphone</strong>, or
+              <strong>Hush → Microphone</strong> if this is on your Home Screen.
+            </li>
+            <li>Use Safari. In-app browsers often block the mic.</li>
+          </ol>
+        </section>
+
+        <section class="gauge-card" aria-labelledby="levelLabel">
+          <p class="sr-only" id="levelLabel">Live noise level</p>
+          <div class="gauge-wrap">
+            <svg class="gauge" viewBox="8 12 224 176" aria-hidden="true">
+              <defs>
+                <linearGradient id="gaugeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#34d399" />
+                  <stop offset="55%" stop-color="#f0b429" />
+                  <stop offset="100%" stop-color="#ff5a4d" />
+                </linearGradient>
+              </defs>
+              <path
+                class="gauge-track"
+                id="gaugeTrack"
+                d=""
+                fill="none"
+                stroke-width="16"
+                stroke-linecap="round"
+              />
+              <path
+                class="gauge-fill"
+                id="gaugeFill"
+                d=""
+                fill="none"
+                stroke="url(#gaugeGrad)"
+                stroke-width="16"
+                stroke-linecap="round"
+              />
+              <g id="thresholdMarker">
+                <line id="thresholdTick" x1="0" y1="0" x2="0" y2="0" />
+                <circle id="thresholdDot" cx="0" cy="0" r="5" />
+              </g>
+            </svg>
+            <div class="gauge-readout">
+              <div class="level-number" id="levelNumber">0</div>
+              <div class="level-caption">noise level</div>
+            </div>
+          </div>
+
+          <div class="meter" aria-hidden="true">
+            <div class="meter-track">
+              <div class="meter-fill" id="meterFill"></div>
+              <div class="meter-threshold" id="meterThreshold"></div>
+            </div>
+            <div class="meter-scale">
+              <span>Quiet</span>
+              <span>Loud</span>
+            </div>
+          </div>
+          <p class="meter-help" id="meterHelp">
+            The white marker is the alarm line. Stay under it.
+          </p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <label for="thresholdSlider">Alarm threshold</label>
+            <strong id="thresholdValue">58</strong>
+          </div>
+          <input
+            id="thresholdSlider"
+            class="slider"
+            type="range"
+            min="8"
+            max="96"
+            step="1"
+            value="58"
+          />
+          <div class="slider-scale">
+            <span>More sensitive</span>
+            <span>Less sensitive</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>Annoying sound</span>
+            <button type="button" class="text-btn" id="testBtn">Test</button>
+          </div>
+          <div class="sound-grid" id="soundGrid" role="listbox" aria-label="Alarm sound"></div>
+        </section>
+
+      </main>
+
+      <div class="dock">
+        <button type="button" class="start-btn" id="startBtn">Start Listening</button>
+      </div>
+    </div>
+
+    <div class="alarm hidden" id="alarmOverlay" role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle">
+      <div class="alarm-inner">
+        <p class="alarm-kicker">Too loud</p>
+        <h2 id="alarmTitle">Quiet down</h2>
+        <div class="countdown" id="countdown">5</div>
+        <p class="alarm-copy">Alarm playing</p>
+        <button type="button" class="silence-btn" id="silenceBtn">Silence Now</button>
+      </div>
+    </div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>

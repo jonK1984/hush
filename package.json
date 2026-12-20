@@ -1,0 +1,9 @@
+{
+  "name": "hush",
+  "private": true,
+  "description": "Mobile-first iPhone PWA that monitors room noise and plays a 5-second alarm.",
+  "scripts": {
+    "start": "python3 -m http.server 4173",
+    "icons": "python3 scripts/generate_icons.py"
+  }
+}
