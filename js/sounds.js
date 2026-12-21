@@ -9,6 +9,7 @@ export const SOUNDS = [
   { id: "chirp", name: "Smoke Alarm", hint: "Rapid chirps" },
   { id: "drill", name: "Dentist Drill", hint: "High whine" },
   { id: "foghorn", name: "Foghorn", hint: "Low blast" },
+  { id: "zombie", name: "Zombie Groan", hint: "Undead groan" },
 ];
 
 export const SOUND_IDS = new Set(SOUNDS.map((s) => s.id));
@@ -260,6 +261,162 @@ function voiceDrill(ctx, dest, nodes) {
   startNoise(ctx, mix, nodes, grind);
 }
 
+function createCavern(ctx, dest, nodes) {
+  const input = ctx.createGain();
+  input.gain.value = 1;
+
+  const dry = ctx.createGain();
+  dry.gain.value = 0.82;
+  input.connect(dry);
+  dry.connect(dest);
+
+  const delay = ctx.createDelay(0.6);
+  delay.delayTime.value = 0.13;
+  const feedback = ctx.createGain();
+  feedback.gain.value = 0.34;
+  const damp = ctx.createBiquadFilter();
+  damp.type = "lowpass";
+  damp.frequency.value = 1400;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.38;
+
+  input.connect(delay);
+  delay.connect(damp);
+  damp.connect(feedback);
+  feedback.connect(delay);
+  damp.connect(wet);
+  wet.connect(dest);
+
+  nodes.push(input, dry, delay, feedback, damp, wet);
+  return input;
+}
+
+function scheduleGroan(ctx, dest, nodes, start, pitch, length, raspAmount) {
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, start);
+  env.gain.exponentialRampToValueAtTime(1, start + 0.08);
+  env.gain.setValueAtTime(0.92, start + length * 0.42);
+  env.gain.exponentialRampToValueAtTime(0.7, start + length * 0.62);
+  env.gain.exponentialRampToValueAtTime(1, start + length * 0.74);
+  env.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  env.connect(dest);
+  nodes.push(env);
+
+  const throat = ctx.createGain();
+  throat.gain.value = 0.72;
+  throat.connect(env);
+  nodes.push(throat);
+
+  const gargle = ctx.createOscillator();
+  gargle.type = "sine";
+  gargle.frequency.value = 20 + (Math.round(pitch) % 13);
+  const gargleDepth = ctx.createGain();
+  gargleDepth.gain.value = 0.28;
+  gargle.connect(gargleDepth);
+  gargleDepth.connect(throat.gain);
+  gargle.start();
+  nodes.push(gargle, gargleDepth);
+
+  const vibrato = ctx.createOscillator();
+  vibrato.type = "sine";
+  vibrato.frequency.value = 4.6 + (pitch % 3) * 0.3;
+  const vibratoDepth = ctx.createGain();
+  vibratoDepth.gain.value = 5.5;
+  vibrato.connect(vibratoDepth);
+  nodes.push(vibrato, vibratoDepth);
+  vibrato.start();
+
+  const makeVoice = (type, detune, level) => {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.value = pitch;
+    osc.frequency.setValueAtTime(pitch, start);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(70, pitch * 0.78), start + length);
+    osc.detune.value = detune;
+    vibratoDepth.connect(osc.frequency);
+    const gain = ctx.createGain();
+    gain.gain.value = level;
+    osc.connect(gain);
+    gain.connect(throat);
+    osc.start();
+    nodes.push(osc, gain);
+    return osc;
+  };
+
+  makeVoice("sawtooth", -11, 0.55);
+  makeVoice("sawtooth", 9, 0.42);
+  makeVoice("square", 3, 0.22);
+
+  const f1 = ctx.createBiquadFilter();
+  f1.type = "bandpass";
+  f1.Q.value = 5.2;
+  f1.frequency.setValueAtTime(490, start);
+  f1.frequency.exponentialRampToValueAtTime(360, start + length);
+  const f1Gain = ctx.createGain();
+  f1Gain.gain.value = 1.15;
+
+  const f2 = ctx.createBiquadFilter();
+  f2.type = "bandpass";
+  f2.Q.value = 4.4;
+  f2.frequency.setValueAtTime(1240, start);
+  f2.frequency.exponentialRampToValueAtTime(920, start + length);
+  const f2Gain = ctx.createGain();
+  f2Gain.gain.value = 0.85;
+
+  throat.disconnect();
+  throat.connect(f1);
+  throat.connect(f2);
+  f1.connect(f1Gain);
+  f2.connect(f2Gain);
+  f1Gain.connect(env);
+  f2Gain.connect(env);
+  nodes.push(f1, f2, f1Gain, f2Gain);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = makeNoiseBuffer(ctx, 1.2);
+  noise.loop = true;
+  const raspFilter = ctx.createBiquadFilter();
+  raspFilter.type = "bandpass";
+  raspFilter.frequency.setValueAtTime(980, start);
+  raspFilter.frequency.exponentialRampToValueAtTime(640, start + length);
+  raspFilter.Q.value = 1.4;
+  const raspGain = ctx.createGain();
+  raspGain.gain.setValueAtTime(0.0001, start);
+  raspGain.gain.exponentialRampToValueAtTime(raspAmount, start + 0.1);
+  raspGain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  noise.connect(raspFilter);
+  raspFilter.connect(raspGain);
+  raspGain.connect(env);
+  noise.start();
+  nodes.push(noise, raspFilter, raspGain);
+}
+
+function voiceZombie(ctx, dest, nodes, duration) {
+  const mix = ctx.createGain();
+  mix.gain.value = 1.15;
+  const cavern = createCavern(ctx, dest, nodes);
+  mix.connect(cavern);
+  nodes.push(mix);
+
+  const now = ctx.currentTime;
+  if (duration < 2.4) {
+    scheduleGroan(ctx, mix, nodes, now + 0.02, 98, Math.min(1.38, duration - 0.08), 0.16);
+    return;
+  }
+
+  const groans = [
+    { at: 0.04, pitch: 104, length: 1.18, rasp: 0.15 },
+    { at: 1.22, pitch: 86, length: 1.22, rasp: 0.18 },
+    { at: 2.48, pitch: 112, length: 1.16, rasp: 0.14 },
+    { at: 3.68, pitch: 93, length: 1.22, rasp: 0.17 },
+  ];
+  for (const groan of groans) {
+    if (groan.at >= duration - 0.2) break;
+    const length = Math.min(groan.length, duration - groan.at - 0.04);
+    scheduleGroan(ctx, mix, nodes, now + groan.at, groan.pitch, length, groan.rasp);
+  }
+}
+
 function voiceFoghorn(ctx, dest, nodes) {
   const mix = ctx.createGain();
   mix.gain.value = 0.85;
@@ -295,6 +452,7 @@ const VOICES = {
   chirp: voiceChirp,
   drill: voiceDrill,
   foghorn: voiceFoghorn,
+  zombie: voiceZombie,
 };
 
 /**
@@ -310,15 +468,15 @@ export function playSynth(ctx, soundId, durationSec) {
 
   VOICES[id](ctx, master, nodes, duration);
 
-  if (id !== "chirp") {
+  if (id === "chirp" || id === "zombie") {
+    master.gain.setValueAtTime(1, now);
+    master.gain.setValueAtTime(1, now + duration);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.05);
+  } else {
     master.gain.setValueAtTime(0.0001, now);
     master.gain.exponentialRampToValueAtTime(1, now + 0.03);
     master.gain.setValueAtTime(1, now + Math.max(0.05, duration - 0.06));
     master.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  } else {
-    master.gain.setValueAtTime(1, now);
-    master.gain.setValueAtTime(1, now + duration);
-    master.gain.exponentialRampToValueAtTime(0.0001, now + duration + 0.04);
   }
 
   let stopped = false;
@@ -328,11 +486,11 @@ export function playSynth(ctx, soundId, durationSec) {
     const t = ctx.currentTime;
     try {
       master.gain.cancelScheduledValues(t);
-      master.gain.setTargetAtTime(0.0001, t, 0.02);
+      master.gain.setValueAtTime(0.0001, t);
     } catch {
       /* context closed */
     }
-    window.setTimeout(() => stopNodes(nodes), 90);
+    stopNodes(nodes);
   };
 
   const timer = window.setTimeout(stop, duration * 1000 + 40);

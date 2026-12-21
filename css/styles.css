@@ -350,7 +350,7 @@ h1 {
 
 .sound-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr 1fr 1fr;
   gap: 6px;
 }
 
@@ -359,8 +359,8 @@ h1 {
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  min-height: 46px;
-  padding: 6px 10px;
+  min-height: 52px;
+  padding: 6px 8px;
   border-radius: 14px;
   border: 1px solid var(--line);
   background: #0e141c;
@@ -369,14 +369,16 @@ h1 {
 }
 
 .sound-chip .name {
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 650;
+  line-height: 1.2;
 }
 
 .sound-chip .hint {
   margin-top: 2px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 10px;
+  line-height: 1.2;
 }
 
 .sound-chip[aria-selected="true"] {

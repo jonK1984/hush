@@ -1,4 +1,4 @@
-const CACHE = "hush-v5";
+const CACHE = "hush-v6";
 const ASSETS = [
   "./",
   "./index.html",

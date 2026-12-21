@@ -6,7 +6,7 @@ A mobile-first iPhone web app (PWA) for parents who want the room to stay quiet.
 
 - Live microphone meter (0–100) with a visible alarm-threshold marker
 - Thumb-friendly threshold slider, saved in `localStorage`
-- Eight synthesized alarm sounds (no MP3 files)
+- Nine synthesized alarm sounds (no MP3 files)
 - 5-second alarm with countdown and **Silence Now**
 - Mic triggers ignored while the alarm plays and for a 1-second cooldown
 - iPhone layout with safe-area insets, Home Screen icons, and screen wake lock
@@ -32,4 +32,4 @@ If the mic was denied: **Settings → Safari → Microphone**, or **Settings →
 
 ## Sounds
 
-Airhorn Blast, Show Buzzer, Car Alarm, Chalkboard, Mosquito Tone, Smoke Alarm, Dentist Drill, and Foghorn are generated with the Web Audio API.
+Airhorn Blast, Show Buzzer, Car Alarm, Chalkboard, Mosquito Tone, Smoke Alarm, Dentist Drill, Foghorn, and Zombie Groan are generated with the Web Audio API.
